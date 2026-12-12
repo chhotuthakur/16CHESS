@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Leo Grand Chess: 16×16 Online Multiplayer & Ad-Reward Arena</title>
+
+  <!-- Bootstrap 5 CSS CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Google Fonts: Inter & Rajdhani -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- Supabase JS v2 SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg-arena: #080c14;
+      --bg-panel: #111827;
+      --bg-panel-alt: #161f33;
+      --border-soft: rgba(255, 255, 255, 0.09);
+      --gold: #f5b942;
+      --emerald: #10b981;
+      --crimson: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-arena);
+      background-image:
+        radial-gradient(circle at 18% 8%, rgba(245, 185, 66, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 82% 92%, rgba(59, 130, 246, 0.08) 0%, transparent 45%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 28px;
+    }
+
+    h1, h2, h3, h4, h5, .brand-font {
+      font-family: 'Rajdhani', sans-serif;
+      letter-spacing: 0.4px;
+    }
+
+    /* Sticky Mobile-First Top Navbar */
+    .arena-navbar {
+      background: rgba(17, 24, 39, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-soft);
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+    }
+
+    .wallet-badge {
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.2), rgba(217, 119, 6, 0.1));
+      border: 1px solid rgba(245, 185, 66, 0.48);
+      border-radius: 999px;
+      padding: 5px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .wallet-badge:hover {
+      transform: translateY(-1px);
+    }
+
+    .tactical-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .turn-indicator-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-white {
+      background: #f8fafc;
+      box-shadow: 0 0 10px #f8fafc;
+    }
+
+    .dot-black {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+    }
+
+    /* Non-Blocking Turn-Based Side Ad Panel */
+    .turn-ad-card {
+      background: linear-gradient(160deg, #131c31 0%, #0d1322 100%);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      transition: all 0.25s ease;
+    }
+
+    .turn-ad-card.ad-active-glow {
+      border-color: var(--gold);
+      box-shadow: 0 0 22px rgba(245, 185, 66, 0.22);
+    }
+
+    .ad-creative-box {
+      min-height: 256px;
+      background: rgba(8, 12, 20, 0.85);
+      border: 1px solid rgba(245, 185, 66, 0.25);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .adsterra-frame {
+      width: 300px;
+      height: 250px;
+      max-width: 100%;
+      border: none;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0b0f19;
+    }
+
+    .btn-ad-power {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(245, 185, 66, 0.45);
+      color: #fef3c7;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+
+    .btn-ad-power:hover:not(:disabled) {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .ad-pill-tag {
+      background: var(--gold);
+      color: #090d16;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .mode-select-group .btn {
+      font-weight: 600;
+      font-size: 0.78rem;
+      border-radius: 10px !important;
+      padding: 8px 6px;
+    }
+
+    /* Rewarded Video Modal Overlay */
+    .ad-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.96);
+      z-index: 2050;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .ad-modal-card {
+      max-width: 410px;
+      width: 100%;
+      background: #131b2e;
+      border: 1px solid rgba(245, 185, 66, 0.45);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    /* Toast Notification */
+    .game-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(245, 185, 66, 0.5);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      z-index: 2100;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
+      transition: transform 0.25s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .game-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile Zoom & Pan Viewport Frame */
+    .board-viewport {
+      background: #0f172a;
+      border: 2px solid rgba(245, 185, 66, 0.38);
+      max-width: 620px;
+      aspect-ratio: 1 / 1;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .zoom-pill-controls {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 25;
+      display: flex;
+      gap: 6px;
+    }
+
+    .open-room-item {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 576px) {
+      .arena-navbar .h5 {
+        font-size: 1.02rem;
+      }
+      .wallet-badge {
+        padding: 4px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP ARENA NAVBAR -->
+  <header class="arena-navbar py-2 px-2 px-sm-3 mb-3">
+    <div class="container-xl d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <!-- Brand Logo & Leo Silhouette -->
+      <div class="d-flex align-items-center gap-2">
+        <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M14 56H50L48 51H16L14 56Z" fill="#f5b942" stroke="#78350f" stroke-width="2"/>
+          <path d="M21 46C18 37 17 27 20 19L17 16L22 13L21 9L27 10Q30 6 33 10Q39 10 44 14L48 17L46 21L41 22L45 25Q42 29 36 29C34 34 41 39 43 46H21Z" fill="#f5b942" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="36" cy="15.5" r="2" fill="#0b0f17"/>
+        </svg>
+        <div>
+          <h1 class="h5 mb-0 fw-bold text-warning">LEO GRAND CHESS</h1>
+          <div class="text-secondary d-flex align-items-center gap-1" style="font-size: 0.7rem;">
+            <span id="dbStatusBadge" class="badge bg-secondary bg-opacity-50 text-light">Connecting...</span>
+            <span>16×16 Arena</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Room & Coin Wallet Controls -->
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-info fw-bold text-dark" data-bs-toggle="modal" data-bs-target="#lobbyModal" onclick="fetchOpenPublicRooms()">
+          🌐 <span id="navRoomLabel">Play Online (Public)</span>
+        </button>
+
+        <div class="wallet-badge" data-bs-toggle="modal" data-bs-target="#walletModal" title="Open Coin Wallet & UPI Withdrawal">
+          <span>🪙</span>
+          <div class="lh-1">
+            <div class="fw-bold text-warning" style="font-size: 0.88rem;"><span id="headerCoinCount">350</span> Coins</div>
+            <div class="text-light opacity-75" style="font-size: 0.66rem;">≈ ₹<span id="headerRupeeVal">3.50</span></div>
+          </div>
+          <span class="badge bg-success" style="font-size: 0.62rem;">Redeem</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 16x16 BATTLEFIELD & SIDEBAR -->
+  <main class="container-xl">
+    <div class="row g-3 align-items-start">
+
+      <!-- LEFT COLUMN: 16x16 CHESSBOARD & POWER BOOSTS -->
+      <div class="col-lg-7">
+        <!-- Turn Status HUD -->
+        <div class="tactical-card p-2 px-3 mb-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span id="turnDot" class="turn-indicator-dot dot-white"></span>
+            <div>
+              <div id="turnStatusTitle" class="fw-bold brand-font fs-5 text-white lh-1">WHITE'S TURN (Your Move)</div>
+              <div id="roleSubStatus" class="text-secondary" style="font-size: 0.73rem;">Tap any White piece on the 16×16 board</div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span id="mySideBadge" class="badge bg-light text-dark" style="font-size: 0.72rem;">You: WHITE</span>
+            <button id="btnToggleZoom" class="btn btn-sm btn-warning fw-bold text-dark py-0 px-2" onclick="toggleBoardZoom()" title="Zoom in for easier mobile tapping">
+              🔍 2.2× Zoom
+            </button>
+            <button class="btn btn-sm btn-outline-light py-0 px-2" onclick="resetMatch()" title="Reset Board">🔄</button>
+          </div>
+        </div>
+
+        <!-- Responsive 16x16 Chessboard Canvas Frame with Mobile Zoom & Pan -->
+        <div id="boardViewport" class="p-2 rounded-4 mb-2 mx-auto board-viewport">
+          <canvas id="chessCanvas" style="display: block; width: 100%; height: 100%; border-radius: 10px; cursor: pointer;"></canvas>
+          <div class="zoom-pill-controls">
+            <button id="btnCenterArmy" class="btn btn-sm btn-dark border border-warning text-warning fw-semibold py-1 px-2" style="font-size: 0.72rem; display: none;" onclick="focusMyArmy()">
+              🎯 My Pieces
+            </button>
+            <button id="btnFloatingZoom" class="btn btn-sm btn-warning text-dark fw-bold py-1 px-2" style="font-size: 0.72rem;" onclick="toggleBoardZoom()">
+              🔍 Zoom In
+            </button>
+          </div>
+        </div>
+
+        <!-- Rewarded Video Power Boosts -->
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <button class="btn-ad-power w-100" onclick="triggerRewardedAd('UNDO')">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-bold" style="font-size: 0.83rem;">⏪ Undo Last Move</span>
+                <span class="ad-pill-tag">▶ Ad</span>
+              </div>
+              <div class="text-secondary" style="font-size: 0.7rem;">Rewind your previous turn</div>
+            </button>
+          </div>
+          <div class="col-6">
+            <button class="btn-ad-power w-100" onclick="triggerRewardedAd('SURGE')">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-bold" style="font-size: 0.83rem;">⚡ Leo Global Surge</span>
+                <span class="ad-pill-tag">▶ Ad</span>
+              </div>
+              <div class="text-secondary" style="font-size: 0.7rem;">2-Block Leo Leap anywhere (2 turns)</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: NON-BLOCKING TURN REWARDED AD, MULTIPLAYER & RULES -->
+      <div class="col-lg-5">
+
+        <!-- NON-BLOCKING SIDE-BY-SIDE TURN REWARDED AD PANEL -->
+        <div id="turnAdPanel" class="turn-ad-card mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex align-items-center gap-1">
+              <span class="badge bg-warning text-dark">TURN AD SLOT</span>
+              <span class="fw-bold text-light small" id="turnAdHeaderStatus">Waiting for your move...</span>
+            </div>
+            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50" style="font-size: 0.7rem;">
+              +2 🪙 / Turn
+            </span>
+          </div>
+
+          <!-- ADSTERRA 300x250 IFRAME BANNER AD CONTAINER -->
+          <div id="adsterraTurnAdContainer" class="ad-creative-box mb-2">
+            <iframe id="adsterraBannerFrame" class="adsterra-frame" title="Sponsored Ad" scrolling="no"></iframe>
+          </div>
+
+          <!-- Turn Coin Claim Bar Below Adsterra Banner -->
+          <div class="p-2 rounded-3 mb-2 d-flex align-items-center justify-content-between gap-2" style="background: rgba(245, 185, 66, 0.08); border: 1px solid rgba(245, 185, 66, 0.22);">
+            <div class="lh-sm">
+              <div class="fw-bold text-warning" style="font-size: 0.76rem;" id="turnAdBannerTitle">Sponsor Spotlight Active</div>
+              <div class="text-secondary" style="font-size: 0.69rem;" id="turnAdBannerDesc">Move on the board to unlock +2 Turn Coins!</div>
+            </div>
+            <button id="btnClaimTurnAd" class="btn btn-sm btn-warning fw-bold text-dark py-1 px-2 flex-shrink-0" style="font-size: 0.74rem; display: none;" onclick="claimTurnAdReward()">
+              🎁 +2 🪙
+            </button>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center text-secondary" style="font-size: 0.7rem;">
+            <span>Non-blocking: Board stays 100% playable</span>
+            <span>Turn Ads Viewed: <strong class="text-light" id="turnAdsCountLabel">0</strong></span>
+          </div>
+        </div>
+
+        <!-- ADSTERRA NATIVE BANNER AD SLOT -->
+        <div class="tactical-card p-2 mb-3 text-center" style="border-color: rgba(245, 185, 66, 0.25);">
+          <div class="d-flex justify-content-between align-items-center px-1 mb-1">
+            <span class="badge bg-secondary bg-opacity-50 text-light" style="font-size: 0.62rem;">SPONSORED FEED</span>
+            <span class="text-secondary" style="font-size: 0.65rem;">Ad-Supported Arena</span>
+          </div>
+          <div id="nativeBannerWrapper" class="rounded-3 overflow-hidden" style="min-height: 90px; background: rgba(8, 12, 20, 0.6);">
+            <script async fetchpriority="high" data-cfasync="false" src="https://bicea.org/21/0819231e7124d7c59aa0d5146f8d8b9d"></script>
+            <div id="container-0819231e7124d7c59aa0d5146f8d8b9d"></div>
+          </div>
+        </div>
+
+        <!-- ONLINE MULTIPLAYER & MODE SWITCHER -->
+        <div class="tactical-card p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-bold text-warning mb-0">🌐 ONLINE MULTIPLAYER & MODES</h2>
+            <button class="btn btn-xs btn-info fw-bold py-0 px-2" style="font-size: 0.74rem;" data-bs-toggle="modal" data-bs-target="#lobbyModal">
+              Create / Join Room
+            </button>
+          </div>
+
+          <div class="btn-group w-100 mode-select-group gap-1 mb-2" role="group">
+            <button type="button" id="modeBtn_1v1" class="btn btn-warning text-dark" onclick="setGameMode('1v1')">
+              1v1 Arena<br><small class="fw-normal" style="font-size: 0.67rem;">All 32 Pieces</small>
+            </button>
+            <button type="button" id="modeBtn_coop_back" class="btn btn-outline-light" onclick="setGameMode('coop_back')">
+              2v2 Back Row<br><small class="fw-normal" style="font-size: 0.67rem;">Royals & Leos</small>
+            </button>
+            <button type="button" id="modeBtn_coop_front" class="btn btn-outline-light" onclick="setGameMode('coop_front')">
+              2v2 Front Row<br><small class="fw-normal" style="font-size: 0.67rem;">16 Pawns</small>
+            </button>
+          </div>
+
+          <div id="modeExplanationText" class="text-secondary" style="font-size: 0.76rem; line-height: 1.4;">
+            <strong>1v1 Mode:</strong> Play against Smart AI Bot locally or invite a friend online via <strong>Create / Join Room</strong>!
+          </div>
+        </div>
+
+        <!-- LEO CUSTOM PIECE GUIDE -->
+        <div class="tactical-card p-3 mb-3" style="border-color: rgba(245, 185, 66, 0.32);">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M14 56H50L48 51H16L14 56Z" fill="#f5b942" stroke="#78350f" stroke-width="2"/>
+              <path d="M21 46C18 37 17 27 20 19L17 16L22 13L21 9L27 10Q30 6 33 10Q39 10 44 14L48 17L46 21L41 22L45 25Q42 29 36 29C34 34 41 39 43 46H21Z" fill="#f5b942" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="36" cy="15.5" r="2" fill="#0b0f17"/>
+            </svg>
+            <h3 class="h6 mb-0 fw-bold text-warning">LEO PIECE POWER (G & J FILES)</h3>
+          </div>
+          <p class="text-light mb-0" style="font-size: 0.77rem; line-height: 1.45;">
+            Sculpted like the Knight beside Queen & King: within <strong>2 blocks of your Queen</strong> (golden aura), Leo leaps/captures <strong>2 blocks in any direction</strong>. Outside Queen aura, Leo moves 1 block like a King.
+          </p>
+        </div>
+
+        <!-- CAPTURED PIECES & LIVE MOVE LOG -->
+        <div class="tactical-card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-bold text-light">📜 LIVE BATTLE LOG</span>
+            <span class="text-secondary" style="font-size: 0.7rem;">Capture = +5 🪙 | Win = +150 🪙</span>
+          </div>
+          <div class="mb-2 pb-2 border-bottom border-secondary border-opacity-25">
+            <div class="text-secondary" style="font-size: 0.72rem;">⬜ White Captures: <span id="whiteCapturesTray" class="text-light">None</span></div>
+            <div class="text-secondary" style="font-size: 0.72rem;">⬛ Black Captures: <span id="blackCapturesTray" class="text-light">None</span></div>
+          </div>
+          <div id="moveLogContainer" style="max-height: 145px; overflow-y: auto; font-size: 0.78rem;"></div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ONLINE MULTIPLAYER LOBBY MODAL (SUPABASE REALTIME) -->
+  <div class="modal fade" id="lobbyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark border border-info border-opacity-50 rounded-4">
+        <div class="modal-header border-secondary border-opacity-25">
+          <h5 class="modal-title fw-bold text-info">🌐 Online 16×16 Multiplayer Lobby</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small text-secondary">Your Commander Name</label>
+            <input type="text" id="playerNameInput" class="form-control bg-dark text-light border-secondary" maxlength="16" placeholder="Commander_IND" />
+          </div>
+
+          <!-- Active Online Room Status -->
+          <div id="activeRoomCard" class="p-3 rounded-3 mb-3" style="display: none; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45);">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="badge bg-success">LIVE ROOM ACTIVE</span>
+              <span class="small text-light">Side: <strong id="lobbyAssignedSide">WHITE</strong></span>
+            </div>
+            <div class="h4 fw-bold text-warning my-1" id="lobbyActiveCode">LEO-0000</div>
+            <div class="d-flex gap-2 mt-2">
+              <button class="btn btn-sm btn-warning fw-bold text-dark flex-grow-1" onclick="copyRoomInvite()">📲 Copy WhatsApp Invite</button>
+              <button class="btn btn-sm btn-outline-danger" onclick="leaveOnlineRoom()">Leave Room</button>
+            </div>
+          </div>
+
+          <!-- Create / Join Controls -->
+          <div id="lobbyControlsGroup">
+            <div class="d-grid mb-3">
+              <button class="btn btn-info fw-bold text-dark py-2" onclick="createOnlineRoom()">
+                ➕ Create Public Match Room (Auto-Listed)
+              </button>
+            </div>
+
+            <!-- PUBLIC OPEN ROOMS LIST (1-CLICK JOIN FOR ANY VISITOR) -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small fw-bold text-success">🟢 PUBLIC OPEN ROOMS (1-CLICK JOIN)</span>
+                <button class="btn btn-xs btn-outline-info py-0 px-2" style="font-size: 0.72rem;" onclick="fetchOpenPublicRooms()">↻ Refresh</button>
+              </div>
+              <div id="publicRoomsList" style="max-height: 165px; overflow-y: auto;">
+                <div class="text-secondary small text-center py-2">Loading live public rooms...</div>
+              </div>
+            </div>
+
+            <div class="text-center text-secondary small mb-2">— OR JOIN BY PRIVATE CODE —</div>
+
+            <div class="input-group mb-2">
+              <input type="text" id="joinRoomCodeInput" class="form-control bg-dark text-light border-secondary text-uppercase" placeholder="Enter Code (e.g. LEO-4821)" />
+              <button class="btn btn-warning fw-bold text-dark" onclick="joinOnlineRoom()">Join</button>
+            </div>
+          </div>
+
+          <div class="alert alert-secondary py-2 small mb-0 mt-3">
+            <strong>Public Netlify Tip:</strong> Netlify Drop par apni site ko <strong>"Claim site"</strong> zaroor karein taaki link permanent public rahe aur koi bhi player bina login ke direct khel sake!
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REWARDED VIDEO AD MODAL (UNDO & LEO SURGE) -->
+  <div id="adOverlay" class="ad-modal-overlay">
+    <div class="ad-modal-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="badge bg-warning text-dark">SPONSORED POWER BOOST</span>
+        <span class="text-secondary small" id="adTimerLabel">Reward in 3s...</span>
+      </div>
+
+      <!-- =================================================================
+           MONETAG REWARDED / VIGNETTE AD SLOT FOR BOOSTS
+           ================================================================= -->
+      <div class="p-4 rounded-4 mb-3" style="background: radial-gradient(circle, rgba(245,185,66,0.22), rgba(15,23,42,0.92)); border: 1px solid rgba(245,185,66,0.35);">
+        <div style="font-size: 2.6rem;" class="mb-2" id="adIcon">⚡</div>
+        <h4 class="fw-bold text-white mb-1" id="adTitle">Leo Royal Boost</h4>
+        <p class="text-secondary small mb-0" id="adDesc">Unlocking tactical power via ad-supported pool...</p>
+      </div>
+
+      <div class="progress mb-2" style="height: 8px; background: #1e293b;">
+        <div id="adBar" class="progress-bar bg-warning progress-bar-striped progress-bar-animated" style="width: 0%;"></div>
+      </div>
+      <div class="text-secondary" style="font-size: 0.72rem;">Ad revenue directly funds player coin payouts</div>
+    </div>
+  </div>
+
+  <!-- SUPABASE COIN WALLET & UPI WITHDRAWAL MODAL -->
+  <div class="modal fade" id="walletModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark border border-warning border-opacity-50 rounded-4">
+        <div class="modal-header border-secondary border-opacity-25">
+          <h5 class="modal-title fw-bold text-warning">🪙 Leo Chess Coin Wallet</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="p-3 rounded-3 mb-3 text-center" style="background: rgba(245, 185, 66, 0.12); border: 1px solid rgba(245, 185, 66, 0.35);">
+            <div class="text-secondary small">VERIFIED WALLET BALANCE</div>
+            <div class="display-6 fw-bold text-warning"><span id="modalCoinsText">350</span> Coins</div>
+            <div class="text-light small">1,000 Coins = ₹10 (Current Value: ₹<span id="modalRupeeText">3.50</span>)</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="walletUpiInput" class="form-label small text-secondary">Enter UPI ID / Gift Voucher Email</label>
+            <input type="text" class="form-control bg-dark text-light border-secondary" id="walletUpiInput" placeholder="yourname@okaxis" />
+          </div>
+
+          <div id="walletAlertMsg" class="alert alert-warning py-2 small"></div>
+
+          <button id="btnWalletRedeem" class="btn btn-warning w-100 fw-bold text-dark" onclick="processWalletRedemption()">
+            Redeem 1,000 Coins → ₹10 UPI Payout
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY / DEFEAT MODAL -->
+  <div class="modal fade" id="victoryModal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark border border-warning rounded-4 text-center p-3">
+        <div class="modal-body">
+          <div style="font-size: 3.2rem;" id="victoryIcon">👑</div>
+          <h3 class="fw-bold text-warning mt-2" id="victoryTitle">VICTORY!</h3>
+          <p class="text-secondary small" id="victorySubtitle">Enemy King captured on the 16×16 Grand Battlefield!</p>
+
+          <div class="p-3 rounded-3 my-3" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4);">
+            <div class="small text-light">MATCH COIN PAYOUT</div>
+            <div class="h3 fw-bold text-success mb-0">+<span id="matchPayoutCoins">150</span> Coins 🪙</div>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button class="btn btn-warning fw-bold text-dark py-2" data-bs-dismiss="modal" onclick="resetMatch()">
+              ⚔️ Play Next 16×16 Match
+            </button>
+            <button class="btn btn-outline-light btn-sm" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#walletModal">
+              🪙 Open Coin Wallet
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="gameToast" class="game-toast"></div>
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    /**
+     * =========================================================================
+     * LEO GRAND CHESS: 16x16 ONLINE MULTIPLAYER & TURN-BASED AD ARENA
+     * Connected to Supabase Project: https://jqfixwufzjuqpsggewyg.supabase.co
+     * =========================================================================
+     */
+
+    // --- 1. SUPABASE CLIENT CONFIGURATION ---
+    const SUPABASE_URL = "https://jqfixwufzjuqpsggewyg.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxZml4d3Vmemp1cXBzZ2dld3lnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMDQ5NDksImV4cCI6MjExMjU4MDk0OX0.UgfLs0XYFO9VnSJ8SSSilBgbm8C_0BFaf4WzU6psLzA";
+
+    let supabaseClient = null;
+    try {
+      if (window.supabase) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (err) {
+      console.error("Supabase init error:", err);
+    }
+
+    // Persistent Guest Player Identity
+    let playerId = localStorage.getItem("leo_player_id");
+    if (!playerId) {
+      playerId = "cmd_" + Math.random().toString(36).substring(2, 10);
+      localStorage.setItem("leo_player_id", playerId);
+    }
+    let playerName = localStorage.getItem("leo_player_name") || ("Commander_" + playerId.slice(-4).toUpperCase());
+
+    // Online Room & Realtime Subscription State
+    let onlineRoom = {
+      code: null,           // e.g., 'LEO-4821' or null for offline AI mode
+      mySide: 'w',          // 'w' or 'b'
+      channel: null
+    };
+
+    // --- 2. 16x16 CHESS CONSTANTS & STATE ---
+    const BOARD_DIM = 16;
+    const COLS_LABELS = "ABCDEFGHIJKLMNOP";
+    const BACK_ROW_LAYOUT = [
+      'R', 'N', 'B', 'R', 'N', 'B', 'L', 'Q', 'K', 'L', 'B', 'N', 'R', 'B', 'N', 'R'
+    ];
+
+    const PIECE_VALUES = { 'P': 10, 'N': 32, 'B': 33, 'L': 55, 'R': 52, 'Q': 95, 'K': 10000 };
+    const PIECE_SYMBOLS = {
+      'w': { 'K': '♔', 'Q': '♕', 'R': '♖', 'B': '♗', 'N': '♘', 'P': '♙', 'L': 'Leo' },
+      'b': { 'K': '♚', 'Q': '♛', 'R': '♜', 'B': '♝', 'N': '♞', 'P': '♟', 'L': 'Leo' }
+    };
+
+    let rewardCoins = parseInt(localStorage.getItem("leo_cached_coins") || "350", 10);
+    let gameMode = '1v1'; // '1v1' | 'coop_back' | 'coop_front'
+    let turnAdsViewed = 0;
+    let turnAdReadyToClaim = false;
+
+    let state = {
+      board: [],
+      turn: 'w',
+      selected: null,
+      legalMoves: [],
+      lastMove: null,
+      historyStack: [],
+      whiteCaptures: [],
+      blackCaptures: [],
+      leoGlobalSurgeTurns: 0,
+      gameOver: false,
+      aiThinking: false
+    };
+
+    let canvas = null;
+    let ctx = null;
+
+    // Mobile Zoom & Pan Camera State
+    let camera = {
+      zoom: 1,          // 1 = Full 16x16 board, 2.2 = Mobile Magnified View
+      panX: 0,
+      panY: 0,
+      isDragging: false,
+      dragMoved: false,
+      startX: 0,
+      startY: 0,
+      startPanX: 0,
+      startPanY: 0
+    };
+
+    // --- 3. WEB AUDIO SYNTHESIZER ---
+    let audioCtx = null;
+    function playChessSound(type) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'move') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.08);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'capture') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.16);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } else if (type === 'leoLeap') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(640, now + 0.18);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else if (type === 'coin') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'victory') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.12);
+          osc.frequency.setValueAtTime(659.25, now + 0.24);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.start(now);
+          osc.stop(now + 0.5);
+        }
+      } catch (e) {}
+    }
+
+    // --- 4. INITIALIZATION & SUPABASE WALLET SYNC ---
+    window.onload = async function () {
+      canvas = document.getElementById("chessCanvas");
+      if (!canvas) return;
+      ctx = canvas.getContext("2d");
+
+      document.getElementById("playerNameInput").value = playerName;
+      window.addEventListener("resize", resizeCanvas);
+      setupZoomAndPanEvents();
+
+      loadAdsterraTurnBanner();
+      updateCoinUI();
+      resetMatch();
+      await initSupabaseWallet();
+      fetchOpenPublicRooms();
+    };
+
+    function setupZoomAndPanEvents() {
+      // Pointer events handle both mobile touch and desktop mouse cleanly
+      canvas.addEventListener("pointerdown", (e) => {
+        camera.isDragging = true;
+        camera.dragMoved = false;
+        camera.startX = e.clientX;
+        camera.startY = e.clientY;
+        camera.startPanX = camera.panX;
+        camera.startPanY = camera.panY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!camera.isDragging || camera.zoom <= 1) return;
+        const dx = e.clientX - camera.startX;
+        const dy = e.clientY - camera.startY;
+        if (Math.hypot(dx, dy) > 6) {
+          camera.dragMoved = true;
+        }
+        camera.panX = camera.startPanX + dx;
+        camera.panY = camera.startPanY + dy;
+        clampCameraPan();
+        drawBoard();
+      });
+
+      canvas.addEventListener("pointerup", (e) => {
+        if (!camera.isDragging) return;
+        camera.isDragging = false;
+        try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+
+        // Only register square tap if user didn't drag/pan the board
+        if (!camera.dragMoved) {
+          handleBoardTap(e);
+        }
+      });
+
+      canvas.addEventListener("pointercancel", () => {
+        camera.isDragging = false;
+      });
+    }
+
+    function clampCameraPan() {
+      if (!canvas) return;
+      const size = canvas.clientWidth;
+      if (camera.zoom <= 1) {
+        camera.panX = 0;
+        camera.panY = 0;
+        return;
+      }
+      const maxPan = size * (camera.zoom - 1);
+      camera.panX = Math.max(-maxPan, Math.min(0, camera.panX));
+      camera.panY = Math.max(-maxPan, Math.min(0, camera.panY));
+    }
+
+    function toggleBoardZoom() {
+      if (!canvas) return;
+      const size = canvas.clientWidth;
+      if (camera.zoom === 1) {
+        camera.zoom = 2.2;
+        focusMyArmy(false);
+        showToast("🔍 2.2× Mobile Zoom ON — Drag with 1 finger to pan across the 16×16 board!");
+      } else {
+        camera.zoom = 1;
+        camera.panX = 0;
+        camera.panY = 0;
+      }
+      updateZoomButtonsUI();
+      drawBoard();
+    }
+
+    function focusMyArmy(redraw = true) {
+      if (!canvas) return;
+      if (camera.zoom === 1) {
+        camera.zoom = 2.2;
+      }
+      const size = canvas.clientWidth;
+      const maxPan = size * (camera.zoom - 1);
+      // Center horizontally on King/Queen/Leo files (columns G-J) and bottom rows (your army)
+      camera.panX = -maxPan * 0.5;
+      camera.panY = -maxPan;
+      clampCameraPan();
+      updateZoomButtonsUI();
+      if (redraw) drawBoard();
+    }
+
+    function updateZoomButtonsUI() {
+      const isZoomed = camera.zoom > 1;
+      const topBtn = document.getElementById("btnToggleZoom");
+      const floatBtn = document.getElementById("btnFloatingZoom");
+      const centerBtn = document.getElementById("btnCenterArmy");
+
+      if (topBtn) topBtn.textContent = isZoomed ? "🗺️ Full 16×16" : "🔍 2.2× Zoom";
+      if (floatBtn) floatBtn.textContent = isZoomed ? "🗺️ Full Board" : "🔍 Zoom In";
+      if (centerBtn) centerBtn.style.display = isZoomed ? "inline-block" : "none";
+    }
+
+    async function initSupabaseWallet() {
+      const badge = document.getElementById("dbStatusBadge");
+      if (!supabaseClient) {
+        badge.textContent = "Local Mode";
+        return;
+      }
+      try {
+        const { data, error } = await supabaseClient
+          .from("leo_wallets")
+          .select("coins, player_name")
+          .eq("player_id", playerId)
+          .maybeSingle();
+
+        if (error) {
+          // Table might not be created yet; fall back cleanly
+          badge.className = "badge bg-warning text-dark";
+          badge.textContent = "DB Setup Pending";
+          return;
+        }
+
+        if (data) {
+          rewardCoins = data.coins;
+          localStorage.setItem("leo_cached_coins", rewardCoins);
+          updateCoinUI();
+        } else {
+          await supabaseClient.from("leo_wallets").insert({
+            player_id: playerId,
+            player_name: playerName,
+            coins: rewardCoins
+          });
+        }
+
+        badge.className = "badge bg-success";
+        badge.textContent = "Supabase Live";
+      } catch (err) {
+        badge.textContent = "Offline Sync";
+      }
+    }
+
+    async function syncCoinsToSupabase(deltaCoins) {
+      rewardCoins = Math.max(0, rewardCoins + deltaCoins);
+      localStorage.setItem("leo_cached_coins", rewardCoins);
+      updateCoinUI();
+
+      if (!supabaseClient) return;
+      try {
+        await supabaseClient.from("leo_wallets").upsert({
+          player_id: playerId,
+          player_name: playerName,
+          coins: rewardCoins,
+          updated_at: new Date().toISOString()
+        });
+      } catch (e) {}
+    }
+
+    // --- 5. ONLINE MULTIPLAYER ROOMS (SUPABASE REALTIME) ---
+    function generateInitialBoard() {
+      const b = Array.from({ length: BOARD_DIM }, () => Array(BOARD_DIM).fill(null));
+      for (let c = 0; c < BOARD_DIM; c++) {
+        b[0][c] = { color: 'b', type: BACK_ROW_LAYOUT[c], hasMoved: false };
+        b[1][c] = { color: 'b', type: 'P', hasMoved: false };
+        b[14][c] = { color: 'w', type: 'P', hasMoved: false };
+        b[15][c] = { color: 'w', type: BACK_ROW_LAYOUT[c], hasMoved: false };
+      }
+      return b;
+    }
+
+    async function createOnlineRoom() {
+      if (!supabaseClient) {
+        showToast("⚠️ Supabase client unavailable.");
+        return;
+      }
+      savePlayerName();
+      const newCode = "LEO-" + Math.floor(1000 + Math.random() * 9000);
+      const freshBoard = generateInitialBoard();
+
+      const { error } = await supabaseClient.from("leo_matches").insert({
+        room_code: newCode,
+        mode: gameMode,
+        board_state: freshBoard,
+        turn: 'w',
+        coop_subturn: 'back',
+        status: 'waiting',
+        white_player_id: playerId
+      });
+
+      if (error) {
+        showToast("⚠️ Run the SQL setup in Supabase first to enable online rooms!");
+        console.error(error);
+        return;
+      }
+
+      onlineRoom.code = newCode;
+      onlineRoom.mySide = 'w';
+      state.board = freshBoard;
+      state.turn = 'w';
+      state.selected = null;
+      state.legalMoves = [];
+      state.lastMove = null;
+      state.gameOver = false;
+      state.aiThinking = false;
+
+      subscribeToRoom(newCode);
+      updateOnlineLobbyUI();
+      updateTurnHUD();
+      drawBoard();
+      fetchOpenPublicRooms();
+      appendLog(`🌐 <strong>Public Room ${newCode} Created!</strong> Anyone opening the link can 1-click join.`, "text-info");
+      showToast(`🌐 Public Room ${newCode} live! Waiting for opponent...`);
+    }
+
+    async function fetchOpenPublicRooms() {
+      const container = document.getElementById("publicRoomsList");
+      if (!container) return;
+
+      if (!supabaseClient) {
+        container.innerHTML = `<div class="text-warning small text-center py-2">Supabase offline — check internet connection.</div>`;
+        return;
+      }
+
+      try {
+        const { data, error } = await supabaseClient
+          .from("leo_matches")
+          .select("room_code, mode, white_player_id, updated_at")
+          .eq("status", "waiting")
+          .order("updated_at", { ascending: false })
+          .limit(10);
+
+        if (error) {
+          container.innerHTML = `<div class="text-warning small p-2 rounded bg-warning bg-opacity-10">⚠️ Run the SQL table script in Supabase SQL Editor first to list public rooms.</div>`;
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          container.innerHTML = `<div class="text-secondary small text-center py-2">No waiting rooms right now — tap <strong>Create Public Match Room</strong> above!</div>`;
+          return;
+        }
+
+        container.innerHTML = data.map(rm => {
+          const isMine = rm.white_player_id === playerId;
+          return `
+            <div class="open-room-item">
+              <div>
+                <div class="fw-bold text-warning" style="font-size: 0.86rem;">⚔️ ${rm.room_code} <span class="badge bg-secondary ms-1">${rm.mode.toUpperCase()}</span></div>
+                <div class="text-secondary" style="font-size: 0.7rem;">Host: ${isMine ? "You (Waiting)" : rm.white_player_id.slice(0, 10)}</div>
+              </div>
+              <button class="btn btn-sm ${isMine ? "btn-outline-warning" : "btn-success fw-bold"}" onclick="joinOnlineRoom('${rm.room_code}')">
+                ${isMine ? "Resume" : "▶ Join Now"}
+              </button>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        container.innerHTML = `<div class="text-secondary small text-center py-2">Could not fetch rooms.</div>`;
+      }
+    }
+
+    async function joinOnlineRoom(passedCode = null) {
+      if (!supabaseClient) return;
+      savePlayerName();
+      const rawCode = (passedCode || document.getElementById("joinRoomCodeInput").value).trim().toUpperCase();
+      if (!rawCode) {
+        showToast("⚠️ Enter a valid Room Code (e.g. LEO-4821)");
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from("leo_matches")
+        .select("*")
+        .eq("room_code", rawCode)
+        .maybeSingle();
+
+      if (error || !data) {
+        showToast("❌ Room not found! Check code or create a new room.");
+        return;
+      }
+
+      let assignedSide = 'b';
+      if (data.white_player_id === playerId) assignedSide = 'w';
+      else if (!data.black_player_id || data.black_player_id === playerId) {
+        assignedSide = 'b';
+        await supabaseClient
+          .from("leo_matches")
+          .update({ black_player_id: playerId, status: 'active' })
+          .eq("room_code", rawCode);
+      } else {
+        showToast("⚠️ Room is already full (2/2 players)!");
+        return;
+      }
+
+      onlineRoom.code = rawCode;
+      onlineRoom.mySide = assignedSide;
+      state.board = data.board_state;
+      state.turn = data.turn;
+      state.selected = null;
+      state.legalMoves = [];
+      state.gameOver = data.status === 'finished';
+      state.aiThinking = false;
+
+      subscribeToRoom(rawCode);
+      updateOnlineLobbyUI();
+      updateTurnHUD();
+      drawBoard();
+
+      const modalEl = document.getElementById("lobbyModal");
+      const inst = bootstrap.Modal.getInstance(modalEl);
+      if (inst) inst.hide();
+
+      appendLog(`🌐 <strong>Joined Room ${rawCode}</strong> as <strong>${assignedSide === 'w' ? 'WHITE' : 'BLACK'}</strong>!`, "text-success");
+      showToast(`✅ Connected to ${rawCode} as ${assignedSide === 'w' ? 'WHITE' : 'BLACK'}!`);
+    }
+
+    function subscribeToRoom(code) {
+      if (onlineRoom.channel) {
+        supabaseClient.removeChannel(onlineRoom.channel);
+      }
+
+      onlineRoom.channel = supabaseClient
+        .channel(`room_${code}`)
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "leo_matches", filter: `room_code=eq.${code}` },
+          (payload) => {
+            const updated = payload.new;
+            if (!updated) return;
+
+            state.board = updated.board_state;
+            state.turn = updated.turn;
+            state.selected = null;
+            state.legalMoves = [];
+            playChessSound("move");
+            drawBoard();
+            updateTurnHUD();
+
+            if (updated.status === "finished" && !state.gameOver) {
+              const iWon = updated.winner === onlineRoom.mySide;
+              handleGameEnd(iWon);
+            } else if (updated.turn === onlineRoom.mySide) {
+              showToast("⚔️ Opponent moved! It's YOUR TURN now.");
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    function leaveOnlineRoom() {
+      if (onlineRoom.channel && supabaseClient) {
+        supabaseClient.removeChannel(onlineRoom.channel);
+      }
+      onlineRoom.code = null;
+      onlineRoom.mySide = 'w';
+      onlineRoom.channel = null;
+      updateOnlineLobbyUI();
+      resetMatch();
+      showToast("Switched back to Offline / AI Bot Arena.");
+    }
+
+    function updateOnlineLobbyUI() {
+      const navLabel = document.getElementById("navRoomLabel");
+      const sideBadge = document.getElementById("mySideBadge");
+      const activeCard = document.getElementById("activeRoomCard");
+      const controlsGrp = document.getElementById("lobbyControlsGroup");
+
+      if (onlineRoom.code) {
+        navLabel.textContent = onlineRoom.code;
+        sideBadge.textContent = `You: ${onlineRoom.mySide === 'w' ? 'WHITE' : 'BLACK'}`;
+        sideBadge.className = onlineRoom.mySide === 'w' ? "badge bg-light text-dark" : "badge bg-danger text-white";
+        activeCard.style.display = "block";
+        controlsGrp.style.display = "none";
+        document.getElementById("lobbyActiveCode").textContent = onlineRoom.code;
+        document.getElementById("lobbyAssignedSide").textContent = onlineRoom.mySide === 'w' ? 'WHITE' : 'BLACK';
+      } else {
+        navLabel.textContent = "Play Online (Public)";
+        sideBadge.textContent = "You: WHITE";
+        sideBadge.className = "badge bg-light text-dark";
+        activeCard.style.display = "none";
+        controlsGrp.style.display = "block";
+      }
+    }
+
+    function savePlayerName() {
+      const val = document.getElementById("playerNameInput").value.trim();
+      if (val) {
+        playerName = val;
+        localStorage.setItem("leo_player_name", playerName);
+      }
+    }
+
+    function copyRoomInvite() {
+      if (!onlineRoom.code) return;
+      const inviteMsg = `⚔️ Join my 16×16 Leo Grand Chess Online Match!\nRoom Code: ${onlineRoom.code}\nPlay here: ${window.location.href}`;
+      const temp = document.createElement("textarea");
+      temp.value = inviteMsg;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast(`📲 Invite & Room Code ${onlineRoom.code} copied!`);
+      } catch (e) {
+        showToast(`📲 Share Room Code: ${onlineRoom.code}`);
+      }
+      document.body.removeChild(temp);
+    }
+
+    // --- 6. NON-BLOCKING TURN-BASED ADSTERRA 300x250 AD ENGINE ---
+    function loadAdsterraTurnBanner() {
+      const frame = document.getElementById("adsterraBannerFrame");
+      if (!frame) return;
+
+      const adHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 300px;
+      height: 250px;
+      overflow: hidden;
+      background: #0b0f19;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    atOptions = {
+      'key' : '11b385853783a523e963f67b5bcc1e70',
+      'format' : 'iframe',
+      'height' : 250,
+      'width' : 300,
+      'params' : {}
+    };
+  <\/script>
+  <script data-cfasync="false" src="https://bicea.org/22/11b385853783a523e963f67b5bcc1e70"><\/script>
+</body>
+</html>`;
+
+      frame.srcdoc = adHtml;
+    }
+
+    function triggerNonBlockingTurnAd() {
+      const panel = document.getElementById("turnAdPanel");
+      const headerStatus = document.getElementById("turnAdHeaderStatus");
+      const titleEl = document.getElementById("turnAdBannerTitle");
+      const descEl = document.getElementById("turnAdBannerDesc");
+      const claimBtn = document.getElementById("btnClaimTurnAd");
+
+      turnAdsViewed++;
+      document.getElementById("turnAdsCountLabel").textContent = turnAdsViewed;
+
+      panel.classList.add("ad-active-glow");
+      headerStatus.textContent = "Ad Running (Opponent's Turn)";
+      titleEl.textContent = `Turn #${turnAdsViewed} Ad Refreshed`;
+      descEl.textContent = "Tap +2 🪙 to collect your turn coin reward!";
+
+      turnAdReadyToClaim = true;
+      claimBtn.style.display = "inline-block";
+
+      // Refresh Adsterra 300x250 banner cleanly inside sandboxed iframe on each turn
+      loadAdsterraTurnBanner();
+    }
+
+    function claimTurnAdReward() {
+      if (!turnAdReadyToClaim) return;
+      turnAdReadyToClaim = false;
+      document.getElementById("btnClaimTurnAd").style.display = "none";
+      document.getElementById("turnAdPanel").classList.remove("ad-active-glow");
+      document.getElementById("turnAdHeaderStatus").textContent = "Reward Claimed!";
+      document.getElementById("turnAdBannerTitle").textContent = "+2 Turn Coins Credited!";
+      document.getElementById("turnAdBannerDesc").textContent = "Make your next move to refresh the ad & earn +2 🪙.";
+
+      playChessSound("coin");
+      syncCoinsToSupabase(2);
+      showToast("🪙 +2 Turn Ad Coins added to your wallet!");
+    }
+
+    // --- 7. BOARD SETUP & GAME MODE ---
+    function resetMatch() {
+      state.board = generateInitialBoard();
+      state.turn = 'w';
+      state.selected = null;
+      state.legalMoves = [];
+      state.lastMove = null;
+      state.historyStack = [];
+      state.whiteCaptures = [];
+      state.blackCaptures = [];
+      state.leoGlobalSurgeTurns = 0;
+      state.gameOver = false;
+      state.aiThinking = false;
+
+      document.getElementById("moveLogContainer").innerHTML = "";
+      appendLog("⚔️ <strong>16×16 Leo Grand Chess Ready!</strong> Leos stationed beside Queen (G) & King (J).", "text-warning");
+
+      updateCaptureTrays();
+      updateTurnHUD();
+      resizeCanvas();
+    }
+
+    function setGameMode(newMode) {
+      gameMode = newMode;
+      ['1v1', 'coop_back', 'coop_front'].forEach(m => {
+        const btn = document.getElementById(`modeBtn_${m}`);
+        btn.className = (m === newMode) ? "btn btn-warning text-dark" : "btn btn-outline-light";
+      });
+
+      const expEl = document.getElementById("modeExplanationText");
+      if (newMode === '1v1') {
+        expEl.innerHTML = `<strong>1v1 Arena:</strong> Control your entire 32-piece doubled army against Black Bot or an online friend.`;
+      } else if (newMode === 'coop_back') {
+        expEl.innerHTML = `<strong>2v2 Back Row Commander:</strong> You command Back Row Royals, Leos & Rooks while your AI Partner moves the 16 Pawns!`;
+      } else {
+        expEl.innerHTML = `<strong>2v2 Front Vanguard:</strong> You command the 16 Front Pawns while your AI Partner moves Back Row Royals & Leos!`;
+      }
+
+      if (!onlineRoom.code) resetMatch();
+    }
+
+    // --- 8. LEO QUEEN-AURA & LEGAL MOVE RULES ---
+    function findQueenPos(color, boardGrid = state.board) {
+      for (let r = 0; r < BOARD_DIM; r++) {
+        for (let c = 0; c < BOARD_DIM; c++) {
+          const p = boardGrid[r][c];
+          if (p && p.color === color && p.type === 'Q') return { r, c };
+        }
+      }
+      return null;
+    }
+
+    function isLeoBoostedByQueen(r, c, color, boardGrid = state.board) {
+      if (color === onlineRoom.mySide && state.leoGlobalSurgeTurns > 0) return true;
+      const qPos = findQueenPos(color, boardGrid);
+      if (!qPos) return false;
+      return Math.max(Math.abs(r - qPos.r), Math.abs(c - qPos.c)) <= 2;
+    }
+
+    function getLegalMovesForPiece(r, c, boardGrid = state.board) {
+      const piece = boardGrid[r][c];
+      if (!piece) return [];
+
+      const moves = [];
+      const color = piece.color;
+      const enemy = color === 'w' ? 'b' : 'w';
+      const inBounds = (nr, nc) => nr >= 0 && nr < BOARD_DIM && nc >= 0 && nc < BOARD_DIM;
+
+      // PAWN
+      if (piece.type === 'P') {
+        const dir = color === 'w' ? -1 : 1;
+        const startRow = color === 'w' ? 14 : 1;
+        if (inBounds(r + dir, c) && !boardGrid[r + dir][c]) {
+          moves.push({ r: r + dir, c, isCapture: false });
+          if (r === startRow && inBounds(r + 2 * dir, c) && !boardGrid[r + 2 * dir][c]) {
+            moves.push({ r: r + 2 * dir, c, isCapture: false });
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + dir, nc = c + dc;
+          if (inBounds(nr, nc) && boardGrid[nr][nc] && boardGrid[nr][nc].color === enemy) {
+            moves.push({ r: nr, c: nc, isCapture: true });
+          }
+        }
+        return moves;
+      }
+
+      // LEO (ROYAL LION GUARD)
+      if (piece.type === 'L') {
+        const boosted = isLeoBoostedByQueen(r, c, color, boardGrid);
+        const maxRange = boosted ? 2 : 1;
+        for (let dr = -maxRange; dr <= maxRange; dr++) {
+          for (let dc = -maxRange; dc <= maxRange; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (!inBounds(nr, nc)) continue;
+            const target = boardGrid[nr][nc];
+            const leap = boosted && (Math.abs(dr) === 2 || Math.abs(dc) === 2);
+            if (!target) moves.push({ r: nr, c: nc, isCapture: false, isLeoLeap: leap });
+            else if (target.color === enemy) moves.push({ r: nr, c: nc, isCapture: true, isLeoLeap: leap });
+          }
+        }
+        return moves;
+      }
+
+      // KNIGHT
+      if (piece.type === 'N') {
+        const jumps = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+        for (const [dr, dc] of jumps) {
+          const nr = r + dr, nc = c + dc;
+          if (!inBounds(nr, nc)) continue;
+          const target = boardGrid[nr][nc];
+          if (!target) moves.push({ r: nr, c: nc, isCapture: false });
+          else if (target.color === enemy) moves.push({ r: nr, c: nc, isCapture: true });
+        }
+        return moves;
+      }
+
+      // KING
+      if (piece.type === 'K') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (!inBounds(nr, nc)) continue;
+            const target = boardGrid[nr][nc];
+            if (!target) moves.push({ r: nr, c: nc, isCapture: false });
+            else if (target.color === enemy) moves.push({ r: nr, c: nc, isCapture: true });
+          }
+        }
+        return moves;
+      }
+
+      // ROOK, BISHOP, QUEEN
+      const dirs = [];
+      if (piece.type === 'R' || piece.type === 'Q') dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
+      if (piece.type === 'B' || piece.type === 'Q') dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          const target = boardGrid[nr][nc];
+          if (!target) {
+            moves.push({ r: nr, c: nc, isCapture: false });
+          } else {
+            if (target.color === enemy) moves.push({ r: nr, c: nc, isCapture: true });
+            break;
+          }
+          nr += dr;
+          nc += dc;
+        }
+      }
+      return moves;
+    }
+
+    function canUserControlPiece(piece) {
+      const mySide = onlineRoom.code ? onlineRoom.mySide : 'w';
+      if (!piece || piece.color !== mySide) return false;
+      if (onlineRoom.code || gameMode === '1v1') return true;
+      if (gameMode === 'coop_back') return piece.type !== 'P';
+      if (gameMode === 'coop_front') return piece.type === 'P';
+      return false;
+    }
+
+    // --- 9. CUSTOM STAUNTON LEO SILHOUETTE & BOARD DRAWING ---
+    function drawStauntonLeo(ctx, cx, cy, sq, color) {
+      const s = sq * 0.86;
+      ctx.save();
+      ctx.translate(cx - s / 2, cy - s / 2);
+      ctx.scale(s / 64, s / 64);
+
+      const isWhite = color === 'w';
+      const fillPrimary = isWhite ? "#f8fafc" : "#18181b";
+      const fillSecondary = isWhite ? "#e2e8f0" : "#27272a";
+      const strokeMain = isWhite ? "#0f172a" : "#f5b942";
+      const detailStroke = isWhite ? "#334155" : "#d4af37";
+
+      ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetY = 1.5;
+
+      // Pedestal Base
+      ctx.beginPath();
+      ctx.moveTo(14, 56);
+      ctx.lineTo(50, 56);
+      ctx.lineTo(48, 51);
+      ctx.lineTo(16, 51);
+      ctx.closePath();
+      ctx.fillStyle = fillSecondary;
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = strokeMain;
+      ctx.stroke();
+
+      // Collar Ring
+      ctx.beginPath();
+      ctx.moveTo(18, 51);
+      ctx.lineTo(46, 51);
+      ctx.lineTo(44, 46);
+      ctx.lineTo(20, 46);
+      ctx.closePath();
+      ctx.fillStyle = fillPrimary;
+      ctx.fill();
+      ctx.stroke();
+
+      // Sculpted Knight-Style Lion Body & Roaring Profile
+      ctx.beginPath();
+      ctx.moveTo(21, 46);
+      ctx.bezierCurveTo(18, 37, 17, 27, 20, 19);
+      ctx.lineTo(17, 16);
+      ctx.lineTo(22, 13);
+      ctx.lineTo(21, 9);
+      ctx.lineTo(27, 10);
+      ctx.quadraticCurveTo(30, 6, 33, 10);
+      ctx.quadraticCurveTo(39, 10, 44, 14);
+      ctx.lineTo(48, 17);
+      ctx.lineTo(46, 21);
+      ctx.lineTo(41, 22);
+      ctx.lineTo(45, 25);
+      ctx.quadraticCurveTo(42, 29, 36, 29);
+      ctx.bezierCurveTo(34, 34, 41, 39, 43, 46);
+      ctx.closePath();
+
+      ctx.fillStyle = fillPrimary;
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = strokeMain;
+      ctx.stroke();
+
+      ctx.shadowColor = "transparent";
+
+      // Mane Ridges
+      ctx.beginPath();
+      ctx.moveTo(29, 13);
+      ctx.bezierCurveTo(25, 20, 26, 29, 32, 35);
+      ctx.moveTo(23, 21);
+      ctx.quadraticCurveTo(21, 30, 25, 40);
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = detailStroke;
+      ctx.stroke();
+
+      // Eye
+      ctx.beginPath();
+      ctx.arc(36, 15.5, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = strokeMain;
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function resizeCanvas() {
+      if (!canvas || !ctx) return;
+      const frame = canvas.parentElement;
+      const size = frame.clientWidth - 16;
+      if (size <= 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      clampCameraPan();
+      drawBoard();
+    }
+
+    function drawBoard() {
+      if (!canvas || !ctx) return;
+      const size = canvas.clientWidth;
+      if (!size) return;
+
+      const sq = size / BOARD_DIM;
+      const flipBoard = onlineRoom.code && onlineRoom.mySide === 'b';
+      const toVisualR = (r) => flipBoard ? (BOARD_DIM - 1 - r) : r;
+      const toVisualC = (c) => flipBoard ? (BOARD_DIM - 1 - c) : c;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.translate(camera.panX, camera.panY);
+      ctx.scale(camera.zoom, camera.zoom);
+
+      const wQueen = findQueenPos('w');
+      const bQueen = findQueenPos('b');
+
+      for (let r = 0; r < BOARD_DIM; r++) {
+        for (let c = 0; c < BOARD_DIM; c++) {
+          const vr = toVisualR(r);
+          const vc = toVisualC(c);
+          const x = vc * sq;
+          const y = vr * sq;
+          const isLight = (r + c) % 2 === 0;
+
+          ctx.fillStyle = isLight ? "#334155" : "#1e293b";
+          ctx.fillRect(x, y, sq, sq);
+
+          if (wQueen && Math.max(Math.abs(r - wQueen.r), Math.abs(c - wQueen.c)) <= 2) {
+            ctx.fillStyle = "rgba(245, 185, 66, 0.11)";
+            ctx.fillRect(x, y, sq, sq);
+          }
+          if (bQueen && Math.max(Math.abs(r - bQueen.r), Math.abs(c - bQueen.c)) <= 2) {
+            ctx.fillStyle = "rgba(239, 68, 68, 0.09)";
+            ctx.fillRect(x, y, sq, sq);
+          }
+
+          if (state.lastMove &&
+            ((state.lastMove.from.r === r && state.lastMove.from.c === c) ||
+              (state.lastMove.to.r === r && state.lastMove.to.c === c))) {
+            ctx.fillStyle = "rgba(59, 130, 246, 0.35)";
+            ctx.fillRect(x, y, sq, sq);
+          }
+
+          if (state.selected && state.selected.r === r && state.selected.c === c) {
+            ctx.fillStyle = "rgba(245, 185, 66, 0.52)";
+            ctx.fillRect(x, y, sq, sq);
+          }
+
+          if (vr === BOARD_DIM - 1) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+            ctx.font = `600 ${Math.max(8, Math.floor(sq * 0.24))}px Inter`;
+            ctx.textAlign = "right";
+            ctx.textBaseline = "bottom";
+            ctx.fillText(COLS_LABELS[c], x + sq - 2, y + sq - 1);
+          }
+          if (vc === 0) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+            ctx.font = `600 ${Math.max(8, Math.floor(sq * 0.24))}px Inter`;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillText(`${BOARD_DIM - r}`, x + 2, y + 1);
+          }
+        }
+      }
+
+      // Draw Pieces
+      for (let r = 0; r < BOARD_DIM; r++) {
+        for (let c = 0; c < BOARD_DIM; c++) {
+          const piece = state.board[r][c];
+          if (!piece) continue;
+
+          const vr = toVisualR(r);
+          const vc = toVisualC(c);
+          const cx = vc * sq + sq / 2;
+          const cy = vr * sq + sq / 2;
+
+          ctx.save();
+
+          if (piece.type === 'L') {
+            const boosted = isLeoBoostedByQueen(r, c, piece.color);
+            ctx.beginPath();
+            ctx.arc(cx, cy, sq * 0.43, 0, Math.PI * 2);
+            ctx.fillStyle = piece.color === 'w' ? "rgba(245, 185, 66, 0.24)" : "rgba(239, 68, 68, 0.24)";
+            ctx.fill();
+            if (boosted) {
+              ctx.strokeStyle = piece.color === 'w' ? "#f5b942" : "#f87171";
+              ctx.lineWidth = 1.7;
+              ctx.stroke();
+            }
+          }
+
+          if (piece.type === 'L') {
+            drawStauntonLeo(ctx, cx, cy, sq, piece.color);
+          } else {
+            const fontSize = Math.floor(sq * 0.74);
+            ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const symbol = PIECE_SYMBOLS[piece.color][piece.type];
+            ctx.shadowColor = "rgba(0, 0, 0, 0.78)";
+            ctx.shadowBlur = 3;
+            ctx.fillStyle = piece.color === 'w' ? "#ffffff" : "#f87171";
+            ctx.fillText(symbol, cx, cy + 1);
+          }
+
+          ctx.restore();
+        }
+      }
+
+      // Draw Legal Moves
+      for (const mv of state.legalMoves) {
+        const vr = toVisualR(mv.r);
+        const vc = toVisualC(mv.c);
+        const cx = vc * sq + sq / 2;
+        const cy = vr * sq + sq / 2;
+
+        ctx.save();
+        if (mv.isCapture) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, sq * 0.43, 0, Math.PI * 2);
+          ctx.strokeStyle = mv.isLeoLeap ? "#f5b942" : "#ef4444";
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(cx, cy, sq * 0.24, 0, Math.PI * 2);
+          ctx.fillStyle = mv.isLeoLeap ? "#f5b942" : "#34d399";
+          ctx.fill();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = "#090d16";
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // --- 10. BOARD INTERACTION & TURN EXECUTION ---
+    function handleBoardTap(e) {
+      const mySide = onlineRoom.code ? onlineRoom.mySide : 'w';
+      if (state.gameOver || state.aiThinking || state.turn !== mySide) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const sq = canvas.clientWidth / BOARD_DIM;
+      const flipBoard = onlineRoom.code && onlineRoom.mySide === 'b';
+
+      // Convert screen tap coordinates to zoomed board world coordinates
+      const worldX = (e.clientX - rect.left - camera.panX) / camera.zoom;
+      const worldY = (e.clientY - rect.top - camera.panY) / camera.zoom;
+
+      let c = Math.floor(worldX / sq);
+      let r = Math.floor(worldY / sq);
+      if (flipBoard) {
+        r = BOARD_DIM - 1 - r;
+        c = BOARD_DIM - 1 - c;
+      }
+
+      if (r < 0 || r >= BOARD_DIM || c < 0 || c >= BOARD_DIM) return;
+
+      if (state.selected) {
+        const chosenMove = state.legalMoves.find(m => m.r === r && m.c === c);
+        if (chosenMove) {
+          executeMove(state.selected, chosenMove);
+          return;
+        }
+      }
+
+      const clickedPiece = state.board[r][c];
+      if (clickedPiece && clickedPiece.color === mySide) {
+        if (!canUserControlPiece(clickedPiece)) {
+          showToast(gameMode === 'coop_back'
+            ? "⚠️ 2v2 Back Row Mode: Select Royals/Leos/Rooks (AI Partner moves Pawns)."
+            : "⚠️ 2v2 Front Row Mode: Select Front Pawns only!");
+          return;
+        }
+        state.selected = { r, c };
+        state.legalMoves = getLegalMovesForPiece(r, c);
+        drawBoard();
+      } else {
+        state.selected = null;
+        state.legalMoves = [];
+        drawBoard();
+      }
+    }
+
+    async function executeMove(from, moveObj, isAiMove = false) {
+      const mySide = onlineRoom.code ? onlineRoom.mySide : 'w';
+
+      if (state.turn === mySide && !isAiMove) {
+        state.historyStack.push({
+          board: state.board.map(row => row.map(cell => cell ? { ...cell } : null)),
+          whiteCaptures: [...state.whiteCaptures],
+          blackCaptures: [...state.blackCaptures],
+          lastMove: state.lastMove ? JSON.parse(JSON.stringify(state.lastMove)) : null
+        });
+      }
+
+      const movingPiece = state.board[from.r][from.c];
+      const capturedPiece = state.board[moveObj.r][moveObj.c];
+
+      if (capturedPiece) playChessSound('capture');
+      else if (moveObj.isLeoLeap) playChessSound('leoLeap');
+      else playChessSound('move');
+
+      state.board[moveObj.r][moveObj.c] = movingPiece;
+      state.board[from.r][from.c] = null;
+      movingPiece.hasMoved = true;
+
+      let promotedText = "";
+      if (movingPiece.type === 'P' && (moveObj.r === 0 || moveObj.r === BOARD_DIM - 1)) {
+        movingPiece.type = 'Q';
+        promotedText = " → Promoted to ♕ Queen!";
+      }
+
+      state.lastMove = { from: { r: from.r, c: from.c }, to: { r: moveObj.r, c: moveObj.c } };
+      state.selected = null;
+      state.legalMoves = [];
+
+      const fromCoord = `${COLS_LABELS[from.c]}${BOARD_DIM - from.r}`;
+      const toCoord = `${COLS_LABELS[moveObj.c]}${BOARD_DIM - moveObj.r}`;
+      const pLabel = movingPiece.type === 'L' ? 'Leo' : PIECE_SYMBOLS[movingPiece.color][movingPiece.type];
+
+      if (capturedPiece) {
+        if (movingPiece.color === mySide && !isAiMove) {
+          syncCoinsToSupabase(5);
+        }
+        if (movingPiece.color === 'w') state.whiteCaptures.push(capturedPiece.type);
+        else state.blackCaptures.push(capturedPiece.type);
+
+        appendLog(`⚔️ <strong>${movingPiece.color === mySide && !isAiMove ? 'You' : 'Opponent'}</strong> (${pLabel} ${fromCoord}→${toCoord}) captured ${PIECE_SYMBOLS[capturedPiece.color][capturedPiece.type]}${promotedText}`, "text-warning");
+        updateCaptureTrays();
+      } else {
+        appendLog(`${movingPiece.color === 'w' ? '⬜' : '⬛'} <strong>${movingPiece.color === mySide && !isAiMove ? 'You' : 'Opponent'}:</strong> ${pLabel} ${fromCoord} → ${toCoord}${promotedText}`, "text-light");
+      }
+
+      if (movingPiece.color === mySide && !isAiMove && state.leoGlobalSurgeTurns > 0) {
+        state.leoGlobalSurgeTurns--;
+      }
+
+      const kingCaptured = capturedPiece && capturedPiece.type === 'K';
+      const nextTurn = state.turn === 'w' ? 'b' : 'w';
+
+      // Trigger Non-Blocking Turn-Based Side Ad right after player's move
+      if (!isAiMove && !kingCaptured) {
+        triggerNonBlockingTurnAd();
+      }
+
+      // ONLINE SUPABASE ROOM SYNC
+      if (onlineRoom.code) {
+        state.turn = nextTurn;
+        drawBoard();
+        updateTurnHUD();
+
+        if (supabaseClient) {
+          await supabaseClient.from("leo_matches").update({
+            board_state: state.board,
+            turn: nextTurn,
+            status: kingCaptured ? "finished" : "active",
+            winner: kingCaptured ? movingPiece.color : null,
+            updated_at: new Date().toISOString()
+          }).eq("room_code", onlineRoom.code);
+        }
+
+        if (kingCaptured) {
+          handleGameEnd(movingPiece.color === onlineRoom.mySide);
+        }
+        return;
+      }
+
+      // OFFLINE / AI BOT MODE
+      drawBoard();
+      if (kingCaptured) {
+        handleGameEnd(movingPiece.color === 'w');
+        return;
+      }
+
+      if (state.turn === 'w') {
+        if (gameMode !== '1v1' && !isAiMove) {
+          state.aiThinking = true;
+          updateTurnHUD("🤝 WHITE AI PARTNER MOVING...");
+          setTimeout(() => makeSmartBotMove('w', gameMode === 'coop_back' ? 'front' : 'back'), 450);
+        } else {
+          state.turn = 'b';
+          state.aiThinking = true;
+          updateTurnHUD();
+          setTimeout(() => makeSmartBotMove('b', 'all'), 500);
+        }
+      } else {
+        state.turn = 'w';
+        state.aiThinking = false;
+        updateTurnHUD();
+      }
+    }
+
+    function makeSmartBotMove(botColor, roleFilter = 'all') {
+      if (state.gameOver) return;
+      const candidateMoves = [];
+
+      for (let r = 0; r < BOARD_DIM; r++) {
+        for (let c = 0; c < BOARD_DIM; c++) {
+          const p = state.board[r][c];
+          if (!p || p.color !== botColor) continue;
+          if (roleFilter === 'front' && p.type !== 'P') continue;
+          if (roleFilter === 'back' && p.type === 'P') continue;
+
+          const moves = getLegalMovesForPiece(r, c);
+          for (const mv of moves) {
+            let score = Math.random() * 8;
+            if (mv.isCapture) {
+              const victim = state.board[mv.r][mv.c];
+              score += (PIECE_VALUES[victim.type] || 10) * 12;
+            }
+            score += (botColor === 'b' ? (mv.r - r) : (r - mv.r)) * 2.5;
+            if (mv.isLeoLeap) score += 10;
+            candidateMoves.push({ from: { r, c }, move: mv, score });
+          }
+        }
+      }
+
+      if (candidateMoves.length === 0) {
+        state.turn = 'w';
+        state.aiThinking = false;
+        updateTurnHUD();
+        return;
+      }
+
+      candidateMoves.sort((a, b) => b.score - a.score);
+      const topPool = candidateMoves.slice(0, Math.min(3, candidateMoves.length));
+      const chosen = topPool[Math.floor(Math.random() * topPool.length)];
+      executeMove(chosen.from, chosen.move, true);
+    }
+
+    function handleGameEnd(didIWin) {
+      state.gameOver = true;
+      state.aiThinking = false;
+      if (didIWin) playChessSound('victory');
+
+      const payout = didIWin ? 150 : 20;
+      syncCoinsToSupabase(payout);
+
+      document.getElementById("victoryIcon").textContent = didIWin ? "👑" : "🛡️";
+      document.getElementById("victoryTitle").textContent = didIWin ? "VICTORY ON 16×16 ARENA!" : "DEFEAT — KING FALLEN";
+      document.getElementById("victorySubtitle").textContent = didIWin
+        ? "You conquered the enemy King with your Leos & Royal Army!"
+        : "Your King was captured. Keep your Leos close to guard the King!";
+      document.getElementById("matchPayoutCoins").textContent = payout;
+
+      const modal = new bootstrap.Modal(document.getElementById("victoryModal"));
+      modal.show();
+    }
+
+    // --- 11. REWARDED AD POWER BOOSTS (UNDO & LEO SURGE) ---
+    function triggerRewardedAd(type) {
+      if (state.gameOver || state.aiThinking) return;
+      if (onlineRoom.code) {
+        showToast("⚠️ Undo & Surge boosts are only active in Solo/AI Arena matches.");
+        return;
+      }
+      if (type === 'UNDO' && state.historyStack.length === 0) {
+        showToast("⚠️ No previous move to undo yet!");
+        return;
+      }
+      if (type === 'SURGE' && state.leoGlobalSurgeTurns > 0) {
+        showToast(`⚡ Leo Surge already active (${state.leoGlobalSurgeTurns} turn(s) left)!`);
+        return;
+      }
+
+      const overlay = document.getElementById("adOverlay");
+      const bar = document.getElementById("adBar");
+      const timerLabel = document.getElementById("adTimerLabel");
+
+      // Open Adsterra Smart Link in a new tab on direct user click
+      try {
+        window.open("https://arwf.org/4/88ca5f4a855338faec345af1787882dd", "_blank", "noopener,noreferrer");
+      } catch (e) {}
+
+      document.getElementById("adIcon").textContent = type === 'UNDO' ? "⏪" : "⚡";
+      document.getElementById("adTitle").textContent = type === 'UNDO' ? "Tactical Time Rewind" : "Leo Global Aura Surge";
+      document.getElementById("adDesc").textContent = type === 'UNDO'
+        ? "Rewinding board to before your last move..."
+        : "Granting both Leos 2-block leap anywhere on the 16×16 board for 2 turns!";
+
+      overlay.style.display = "flex";
+      bar.style.width = "0%";
+
+      let elapsed = 0;
+      const totalMs = 3000;
+      const interval = setInterval(() => {
+        elapsed += 100;
+        bar.style.width = `${Math.min(100, (elapsed / totalMs) * 100)}%`;
+        timerLabel.textContent = `Reward in ${Math.max(0, Math.ceil((totalMs - elapsed) / 1000))}s...`;
+
+        if (elapsed >= totalMs) {
+          clearInterval(interval);
+          overlay.style.display = "none";
+          if (type === 'UNDO') {
+            const prev = state.historyStack.pop();
+            if (prev) {
+              state.board = prev.board;
+              state.whiteCaptures = prev.whiteCaptures;
+              state.blackCaptures = prev.blackCaptures;
+              state.lastMove = prev.lastMove;
+              state.turn = 'w';
+              state.selected = null;
+              state.legalMoves = [];
+              updateCaptureTrays();
+              updateTurnHUD();
+              drawBoard();
+              showToast("⏪ Last move undone! Your turn again.");
+            }
+          } else {
+            state.leoGlobalSurgeTurns = 2;
+            if (state.selected) state.legalMoves = getLegalMovesForPiece(state.selected.r, state.selected.c);
+            playChessSound('leoLeap');
+            drawBoard();
+            showToast("⚡ Leo Global Surge Active for 2 turns!");
+          }
+        }
+      }, 100);
+    }
+
+    // --- 12. UI HELPERS & WALLET WITHDRAWAL ---
+    function updateTurnHUD(customText = null) {
+      const dot = document.getElementById("turnDot");
+      const title = document.getElementById("turnStatusTitle");
+      const sub = document.getElementById("roleSubStatus");
+      const mySide = onlineRoom.code ? onlineRoom.mySide : 'w';
+
+      if (customText) {
+        dot.className = "turn-indicator-dot dot-white";
+        title.textContent = customText;
+        return;
+      }
+
+      const isMyTurn = state.turn === mySide;
+      dot.className = state.turn === 'w' ? "turn-indicator-dot dot-white" : "turn-indicator-dot dot-black";
+
+      if (onlineRoom.code) {
+        title.textContent = isMyTurn
+          ? `YOUR TURN (${mySide === 'w' ? 'WHITE' : 'BLACK'})`
+          : `OPPONENT'S TURN (${state.turn === 'w' ? 'WHITE' : 'BLACK'})`;
+        sub.textContent = isMyTurn
+          ? `Room ${onlineRoom.code}: Tap any of your pieces to move`
+          : `Room ${onlineRoom.code}: Watch the Turn Ad on the side while waiting!`;
+      } else {
+        title.textContent = isMyTurn ? "WHITE'S TURN (Your Move)" : "BLACK BOT THINKING...";
+        sub.textContent = isMyTurn ? "Tap any White piece on the 16×16 board" : "Bot is calculating its move...";
+      }
+    }
+
+    function updateCaptureTrays() {
+      document.getElementById("whiteCapturesTray").innerHTML = state.whiteCaptures.length
+        ? state.whiteCaptures.map(t => `<span class="badge bg-secondary bg-opacity-50 me-1">${PIECE_SYMBOLS['b'][t]}</span>`).join("")
+        : "None";
+      document.getElementById("blackCapturesTray").innerHTML = state.blackCaptures.length
+        ? state.blackCaptures.map(t => `<span class="badge bg-secondary bg-opacity-50 me-1">${PIECE_SYMBOLS['w'][t]}</span>`).join("")
+        : "None";
+    }
+
+    function appendLog(htmlText, colorClass = "text-light") {
+      const container = document.getElementById("moveLogContainer");
+      const entry = document.createElement("div");
+      entry.className = `${colorClass} mb-1`;
+      entry.innerHTML = htmlText;
+      container.prepend(entry);
+    }
+
+    function updateCoinUI() {
+      const rupeeStr = (rewardCoins / 100).toFixed(2);
+      document.getElementById("headerCoinCount").textContent = rewardCoins;
+      document.getElementById("headerRupeeVal").textContent = rupeeStr;
+      document.getElementById("modalCoinsText").textContent = rewardCoins;
+      document.getElementById("modalRupeeText").textContent = rupeeStr;
+
+      const btn = document.getElementById("btnWalletRedeem");
+      const alertEl = document.getElementById("walletAlertMsg");
+      if (btn && alertEl) {
+        if (rewardCoins >= 1000) {
+          btn.disabled = false;
+          alertEl.className = "alert alert-success py-2 small";
+          alertEl.innerHTML = "✅ Eligible! You have unlocked the <strong>1,000 Coins → ₹10</strong> UPI payout.";
+        } else {
+          btn.disabled = true;
+          alertEl.className = "alert alert-warning py-2 small";
+          alertEl.innerHTML = `Earn <strong>${1000 - rewardCoins} more Coins</strong> via Turn Ads, captures, or match wins to redeem ₹10.`;
+        }
+      }
+    }
+
+    async function processWalletRedemption() {
+      if (rewardCoins < 1000) return;
+      const upi = document.getElementById("walletUpiInput").value.trim();
+      if (!upi) {
+        showToast("⚠️ Please enter a valid UPI ID or email!");
+        return;
+      }
+
+      await syncCoinsToSupabase(-1000);
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from("leo_payouts").insert({
+            player_id: playerId,
+            upi_id: upi,
+            coins_deducted: 1000,
+            rupees_amount: 10,
+            status: "pending"
+          });
+        } catch (e) {}
+      }
+
+      const modalEl = document.getElementById("walletModal");
+      const instance = bootstrap.Modal.getInstance(modalEl);
+      if (instance) instance.hide();
+
+      showToast(`🎉 ₹10 Payout request logged for ${upi}!`);
+      appendLog(`💸 <strong>Payout Requested:</strong> 1,000 Coins → ₹10 (${upi}).`, "text-success");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById("gameToast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+    }
+  </script>
+</body>
+</html>
