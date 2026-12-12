@@ -365,39 +365,47 @@
               <span class="badge bg-warning text-dark">TURN AD SLOT</span>
               <span class="fw-bold text-light small" id="turnAdHeaderStatus">Waiting for your move...</span>
             </div>
-            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50" style="font-size: 0.7rem;">
-              +2 🪙 / Turn
-            </span>
-          </div>
-
-          <!-- ADSTERRA 300x250 IFRAME BANNER AD CONTAINER -->
-          <div id="adsterraTurnAdContainer" class="ad-creative-box mb-2">
-            <iframe id="adsterraBannerFrame" class="adsterra-frame" title="Sponsored Ad" scrolling="no"></iframe>
-          </div>
-
-          <!-- Turn Coin Claim Bar Below Adsterra Banner -->
-          <div class="p-2 rounded-3 mb-2 d-flex align-items-center justify-content-between gap-2" style="background: rgba(245, 185, 66, 0.08); border: 1px solid rgba(245, 185, 66, 0.22);">
-            <div class="lh-sm">
-              <div class="fw-bold text-warning" style="font-size: 0.76rem;" id="turnAdBannerTitle">Sponsor Spotlight Active</div>
-              <div class="text-secondary" style="font-size: 0.69rem;" id="turnAdBannerDesc">Move on the board to unlock +2 Turn Coins!</div>
+            <div class="d-flex align-items-center gap-1">
+              <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50" style="font-size: 0.7rem;">
+                +2 🪙 / Turn
+              </span>
+              <button type="button" id="btnToggleTurnAd" class="btn btn-xs btn-outline-light py-0 px-2" style="font-size: 0.72rem;" onclick="toggleAdBox('turnAdBody', 'btnToggleTurnAd')" title="Hide / Show Ad">
+                ✕ Close Ad
+              </button>
             </div>
-            <button id="btnClaimTurnAd" class="btn btn-sm btn-warning fw-bold text-dark py-1 px-2 flex-shrink-0" style="font-size: 0.74rem; display: none;" onclick="claimTurnAdReward()">
-              🎁 +2 🪙
-            </button>
           </div>
 
-          <div class="d-flex justify-content-between align-items-center text-secondary" style="font-size: 0.7rem;">
-            <span>Non-blocking: Board stays 100% playable</span>
-            <span>Turn Ads Viewed: <strong class="text-light" id="turnAdsCountLabel">0</strong></span>
+          <div id="turnAdBody">
+            <!-- ADSTERRA 300x250 IFRAME BANNER AD CONTAINER -->
+            <div id="adsterraTurnAdContainer" class="ad-creative-box mb-2">
+              <iframe id="adsterraBannerFrame" class="adsterra-frame" title="Sponsored Ad" scrolling="no"></iframe>
+            </div>
+
+            <!-- Turn Coin Claim Bar Below Adsterra Banner -->
+            <div class="p-2 rounded-3 mb-2 d-flex align-items-center justify-content-between gap-2" style="background: rgba(245, 185, 66, 0.08); border: 1px solid rgba(245, 185, 66, 0.22);">
+              <div class="lh-sm">
+                <div class="fw-bold text-warning" style="font-size: 0.76rem;" id="turnAdBannerTitle">Sponsor Spotlight Active</div>
+                <div class="text-secondary" style="font-size: 0.69rem;" id="turnAdBannerDesc">Move on the board to unlock +2 Turn Coins!</div>
+              </div>
+              <button id="btnClaimTurnAd" class="btn btn-sm btn-warning fw-bold text-dark py-1 px-2 flex-shrink-0" style="font-size: 0.74rem; display: none;" onclick="claimTurnAdReward()">
+                🎁 +2 🪙
+              </button>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center text-secondary" style="font-size: 0.7rem;">
+              <span>Non-blocking: Board stays 100% playable</span>
+              <span>Turn Ads Viewed: <strong class="text-light" id="turnAdsCountLabel">0</strong></span>
+            </div>
           </div>
         </div>
 
-        <!-- ADSTERRA NATIVE BANNER AD SLOT -->
-        <!-- ADSTERRA NATIVE BANNER AD SLOT (STRICTLY CONTAINED SO IT NEVER BLOCKS MOBILE SCREEN) -->
-        <div class="tactical-card p-2 mb-3 text-center" style="border-color: rgba(245, 185, 66, 0.25);">
+        <!-- ADSTERRA NATIVE BANNER AD SLOT (STRICTLY CONTAINED WITH CLOSE BUTTON) -->
+        <div id="nativeAdCard" class="tactical-card p-2 mb-3 text-center" style="border-color: rgba(245, 185, 66, 0.25);">
           <div class="d-flex justify-content-between align-items-center px-1 mb-1">
             <span class="badge bg-secondary bg-opacity-50 text-light" style="font-size: 0.62rem;">SPONSORED FEED</span>
-            <span class="text-secondary" style="font-size: 0.65rem;">Ad-Supported Arena</span>
+            <button type="button" class="btn btn-xs btn-outline-light py-0 px-2" style="font-size: 0.68rem;" onclick="closeNativeAdCard()">
+              ✕ Close
+            </button>
           </div>
           <div id="nativeBannerWrapper" class="rounded-3 overflow-hidden d-flex justify-content-center" style="min-height: 95px; background: rgba(8, 12, 20, 0.6);">
             <iframe id="adsterraNativeFrame" title="Sponsored Feed" scrolling="no" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" style="width: 100%; height: 95px; border: none; overflow: hidden; background: transparent;"></iframe>
@@ -529,50 +537,9 @@
     <div class="ad-modal-card">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <span class="badge bg-warning text-dark">SPONSORED POWER BOOST</span>
-        <span class="text-secondary small" id="adTimerLabel">Reward in 3s...</span>
-      </div>
-
-      <!-- =================================================================
-           MONETAG REWARDED / VIGNETTE AD SLOT FOR BOOSTS
-           ================================================================= -->
-      <div class="p-4 rounded-4 mb-3" style="background: radial-gradient(circle, rgba(245,185,66,0.22), rgba(15,23,42,0.92)); border: 1px solid rgba(245,185,66,0.35);">
-        <div style="font-size: 2.6rem;" class="mb-2" id="adIcon">⚡</div>
-        <h4 class="fw-bold text-white mb-1" id="adTitle">Leo Royal Boost</h4>
-        <p class="text-secondary small mb-0" id="adDesc">Unlocking tactical power via ad-supported pool...</p>
-      </div>
-
-      <div class="progress mb-2" style="height: 8px; background: #1e293b;">
-        <div id="adBar" class="progress-bar bg-warning progress-bar-striped progress-bar-animated" style="width: 0%;"></div>
-      </div>
-      <div class="text-secondary" style="font-size: 0.72rem;">Ad revenue directly funds player coin payouts</div>
-    </div>
-  </div>
-
-  <!-- SUPABASE COIN WALLET & UPI WITHDRAWAL MODAL -->
-  <div class="modal fade" id="walletModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content bg-dark border border-warning border-opacity-50 rounded-4">
-        <div class="modal-header border-secondary border-opacity-25">
-          <h5 class="modal-title fw-bold text-warning">🪙 Leo Chess Coin Wallet</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="p-3 rounded-3 mb-3 text-center" style="background: rgba(245, 185, 66, 0.12); border: 1px solid rgba(245, 185, 66, 0.35);">
-            <div class="text-secondary small">VERIFIED WALLET BALANCE</div>
-            <div class="display-6 fw-bold text-warning"><span id="modalCoinsText">350</span> Coins</div>
-            <div class="text-light small">1,000 Coins = ₹10 (Current Value: ₹<span id="modalRupeeText">3.50</span>)</div>
-          </div>
-
-          <div class="mb-3">
-            <label for="walletUpiInput" class="form-label small text-secondary">Enter UPI ID / Gift Voucher Email</label>
-            <input type="text" class="form-control bg-dark text-light border-secondary" id="walletUpiInput" placeholder="yourname@okaxis" />
-          </div>
-
-          <div id="walletAlertMsg" class="alert alert-warning py-2 small"></div>
-
-          <button id="btnWalletRedeem" class="btn btn-warning w-100 fw-bold text-dark" onclick="processWalletRedemption()">
-            Redeem 1,000 Coins → ₹10 UPI Payout
-          </button>
+        <div class="d-flex align-items-center gap-2">
+          <span class="text-secondary small" id="adTimerLabel">Reward in 3s...</span>
+          <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="closeAdOverlay()">✕ Close</button>
         </div>
       </div>
     </div>
@@ -664,7 +631,7 @@
     let gameMode = '1v1'; // '1v1' | 'coop_back' | 'coop_front'
     let turnAdsViewed = 0;
     let turnAdReadyToClaim = false;
-
+    let activeAdInterval = null;
     let state = {
       board: [],
       turn: 'w',
@@ -1251,6 +1218,13 @@
       const titleEl = document.getElementById("turnAdBannerTitle");
       const descEl = document.getElementById("turnAdBannerDesc");
       const claimBtn = document.getElementById("btnClaimTurnAd");
+      const bodyEl = document.getElementById("turnAdBody");
+      const toggleBtn = document.getElementById("btnToggleTurnAd");
+
+      if (bodyEl && bodyEl.style.display === "none") {
+        bodyEl.style.display = "block";
+        if (toggleBtn) toggleBtn.textContent = "✕ Close Ad";
+      }
 
       turnAdsViewed++;
       document.getElementById("turnAdsCountLabel").textContent = turnAdsViewed;
@@ -1267,18 +1241,29 @@
       loadAdsterraTurnBanner();
     }
 
-    function claimTurnAdReward() {
-      if (!turnAdReadyToClaim) return;
-      turnAdReadyToClaim = false;
-      document.getElementById("btnClaimTurnAd").style.display = "none";
-      document.getElementById("turnAdPanel").classList.remove("ad-active-glow");
-      document.getElementById("turnAdHeaderStatus").textContent = "Reward Claimed!";
-      document.getElementById("turnAdBannerTitle").textContent = "+2 Turn Coins Credited!";
-      document.getElementById("turnAdBannerDesc").textContent = "Make your next move to refresh the ad & earn +2 🪙.";
+    function toggleAdBox(bodyId, btnId) {
+      const body = document.getElementById(bodyId);
+      const btn = document.getElementById(btnId);
+      if (!body) return;
+      const isHidden = body.style.display === "none";
+      body.style.display = isHidden ? "block" : "none";
+      if (btn) btn.textContent = isHidden ? "✕ Close Ad" : "▶ Show Ad";
+    }
 
-      playChessSound("coin");
-      syncCoinsToSupabase(2);
-      showToast("🪙 +2 Turn Ad Coins added to your wallet!");
+    function closeNativeAdCard() {
+      const card = document.getElementById("nativeAdCard");
+      const frame = document.getElementById("adsterraNativeFrame");
+      if (frame) frame.srcdoc = "";
+      if (card) card.style.display = "none";
+    }
+
+    function closeAdOverlay() {
+      if (activeAdInterval) {
+        clearInterval(activeAdInterval);
+        activeAdInterval = null;
+      }
+      const overlay = document.getElementById("adOverlay");
+      if (overlay) overlay.style.display = "none";
     }
 
     // --- 7. BOARD SETUP & GAME MODE ---
@@ -1935,13 +1920,15 @@
 
       let elapsed = 0;
       const totalMs = 3000;
-      const interval = setInterval(() => {
+      if (activeAdInterval) clearInterval(activeAdInterval);
+      activeAdInterval = setInterval(() => {
         elapsed += 100;
         bar.style.width = `${Math.min(100, (elapsed / totalMs) * 100)}%`;
         timerLabel.textContent = `Reward in ${Math.max(0, Math.ceil((totalMs - elapsed) / 1000))}s...`;
 
         if (elapsed >= totalMs) {
-          clearInterval(interval);
+          clearInterval(activeAdInterval);
+          activeAdInterval = null;
           overlay.style.display = "none";
           if (type === 'UNDO') {
             const prev = state.historyStack.pop();
