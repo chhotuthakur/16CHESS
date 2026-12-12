@@ -542,6 +542,45 @@
           <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="closeAdOverlay()">✕ Close</button>
         </div>
       </div>
+      <div class="p-4 rounded-4 mb-3" style="background: radial-gradient(circle, rgba(245,185,66,0.22), rgba(15,23,42,0.92)); border: 1px solid rgba(245,185,66,0.35);">
+        <div style="font-size: 2.8rem;" class="mb-2" id="adIcon">⚡</div>
+        <h4 class="fw-bold text-white mb-1" id="adTitle">Leo Royal Boost</h4>
+        <p class="text-secondary small mb-0" id="adDesc">Unlocking tactical power boost...</p>
+      </div>
+      <div class="progress mb-2" style="height: 8px; background: #1e293b;">
+        <div id="adBar" class="progress-bar bg-warning progress-bar-striped progress-bar-animated" style="width: 0%;"></div>
+      </div>
+      <div class="text-secondary" style="font-size: 0.73rem;">Ad revenue funds the player coin reward pool</div>
+    </div>
+  </div>
+
+  <!-- SUPABASE COIN WALLET & UPI WITHDRAWAL MODAL -->
+  <div class="modal fade" id="walletModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark border border-warning border-opacity-50 rounded-4">
+        <div class="modal-header border-secondary border-opacity-25">
+          <h5 class="modal-title fw-bold text-warning">🪙 Leo Chess Coin Wallet</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="p-3 rounded-3 mb-3 text-center" style="background: rgba(245, 185, 66, 0.12); border: 1px solid rgba(245, 185, 66, 0.35);">
+            <div class="text-secondary small">CURRENT BALANCE</div>
+            <div class="display-6 fw-bold text-warning"><span id="modalCoinsText">350</span> Coins</div>
+            <div class="text-light small">1,000 Coins = ₹10 (Value: ₹<span id="modalRupeeText">3.50</span>)</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="walletUpiInput" class="form-label small text-secondary">UPI ID / Voucher Email</label>
+            <input type="text" class="form-control bg-dark text-light border-secondary" id="walletUpiInput" value="commander@okaxis" />
+          </div>
+
+          <div id="walletAlertMsg" class="alert alert-warning py-2 small"></div>
+
+          <button id="btnWalletRedeem" class="btn btn-warning w-100 fw-bold text-dark" onclick="processWalletRedemption()">
+            Redeem 1,000 Coins → ₹10 UPI
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -799,11 +838,10 @@
 
     function toggleBoardZoom() {
       if (!canvas) return;
-      const size = canvas.clientWidth;
       if (camera.zoom === 1) {
-        camera.zoom = 2.2;
+        camera.zoom = 2.0;
         focusMyArmy(false);
-        showToast("🔍 2.2× Mobile Zoom ON — Drag with 1 finger to pan across the 16×16 board!");
+        showToast("🔍 2.0× Zoom ON — Drag with 1 finger/mouse to pan across the 16×16 board!");
       } else {
         camera.zoom = 1;
         camera.panX = 0;
@@ -816,11 +854,11 @@
     function focusMyArmy(redraw = true) {
       if (!canvas) return;
       if (camera.zoom === 1) {
-        camera.zoom = 2.2;
+        camera.zoom = 2.0;
       }
       const size = canvas.clientWidth;
       const maxPan = size * (camera.zoom - 1);
-      // Center horizontally on King/Queen/Leo files (columns G-J) and bottom rows (your army)
+      // Both White (unflipped) and Black (flipped) have their own army at the bottom rows!
       camera.panX = -maxPan * 0.5;
       camera.panY = -maxPan;
       clampCameraPan();
@@ -834,7 +872,7 @@
       const floatBtn = document.getElementById("btnFloatingZoom");
       const centerBtn = document.getElementById("btnCenterArmy");
 
-      if (topBtn) topBtn.textContent = isZoomed ? "🗺️ Full 16×16" : "🔍 2.2× Zoom";
+      if (topBtn) topBtn.textContent = isZoomed ? "🗺️ Full 16×16" : "🔍 2.0× Zoom";
       if (floatBtn) floatBtn.textContent = isZoomed ? "🗺️ Full Board" : "🔍 Zoom In";
       if (centerBtn) centerBtn.style.display = isZoomed ? "inline-block" : "none";
     }
@@ -941,13 +979,24 @@
       state.gameOver = false;
       state.aiThinking = false;
 
+      // Reset camera to full 16x16 view so your White pieces at bottom are clearly visible
+      camera.zoom = 1;
+      camera.panX = 0;
+      camera.panY = 0;
+      updateZoomButtonsUI();
+
       subscribeToRoom(newCode);
       updateOnlineLobbyUI();
       updateTurnHUD();
-      drawBoard();
+      resizeCanvas();
       fetchOpenPublicRooms();
-      appendLog(`🌐 <strong>Public Room ${newCode} Created!</strong> Anyone opening the link can 1-click join.`, "text-info");
-      showToast(`🌐 Public Room ${newCode} live! Waiting for opponent...`);
+
+      const modalEl = document.getElementById("lobbyModal");
+      const inst = bootstrap.Modal.getInstance(modalEl);
+      if (inst) inst.hide();
+
+      appendLog(`🌐 <strong>Public Room ${newCode} Created!</strong> Share code or let anyone 1-click join.`, "text-info");
+      showToast(`🌐 Room ${newCode} live! Tap any White piece at the bottom to start.`);
     }
 
     async function fetchOpenPublicRooms() {
@@ -1038,10 +1087,16 @@
       state.gameOver = data.status === 'finished';
       state.aiThinking = false;
 
+      // Reset camera to full 16x16 view (flipped automatically for Black so your pieces are at bottom)
+      camera.zoom = 1;
+      camera.panX = 0;
+      camera.panY = 0;
+      updateZoomButtonsUI();
+
       subscribeToRoom(rawCode);
       updateOnlineLobbyUI();
       updateTurnHUD();
-      drawBoard();
+      resizeCanvas();
 
       const modalEl = document.getElementById("lobbyModal");
       const inst = bootstrap.Modal.getInstance(modalEl);
@@ -2004,10 +2059,15 @@
 
     function updateCoinUI() {
       const rupeeStr = (rewardCoins / 100).toFixed(2);
-      document.getElementById("headerCoinCount").textContent = rewardCoins;
-      document.getElementById("headerRupeeVal").textContent = rupeeStr;
-      document.getElementById("modalCoinsText").textContent = rewardCoins;
-      document.getElementById("modalRupeeText").textContent = rupeeStr;
+      const headerCoin = document.getElementById("headerCoinCount");
+      const headerRupee = document.getElementById("headerRupeeVal");
+      const modalCoin = document.getElementById("modalCoinsText");
+      const modalRupee = document.getElementById("modalRupeeText");
+
+      if (headerCoin) headerCoin.textContent = rewardCoins;
+      if (headerRupee) headerRupee.textContent = rupeeStr;
+      if (modalCoin) modalCoin.textContent = rewardCoins;
+      if (modalRupee) modalRupee.textContent = rupeeStr;
 
       const btn = document.getElementById("btnWalletRedeem");
       const alertEl = document.getElementById("walletAlertMsg");
