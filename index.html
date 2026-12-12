@@ -393,14 +393,14 @@
         </div>
 
         <!-- ADSTERRA NATIVE BANNER AD SLOT -->
+        <!-- ADSTERRA NATIVE BANNER AD SLOT (STRICTLY CONTAINED SO IT NEVER BLOCKS MOBILE SCREEN) -->
         <div class="tactical-card p-2 mb-3 text-center" style="border-color: rgba(245, 185, 66, 0.25);">
           <div class="d-flex justify-content-between align-items-center px-1 mb-1">
             <span class="badge bg-secondary bg-opacity-50 text-light" style="font-size: 0.62rem;">SPONSORED FEED</span>
             <span class="text-secondary" style="font-size: 0.65rem;">Ad-Supported Arena</span>
           </div>
-          <div id="nativeBannerWrapper" class="rounded-3 overflow-hidden" style="min-height: 90px; background: rgba(8, 12, 20, 0.6);">
-            <script async fetchpriority="high" data-cfasync="false" src="https://bicea.org/21/0819231e7124d7c59aa0d5146f8d8b9d"></script>
-            <div id="container-0819231e7124d7c59aa0d5146f8d8b9d"></div>
+          <div id="nativeBannerWrapper" class="rounded-3 overflow-hidden d-flex justify-content-center" style="min-height: 95px; background: rgba(8, 12, 20, 0.6);">
+            <iframe id="adsterraNativeFrame" title="Sponsored Feed" scrolling="no" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" style="width: 100%; height: 95px; border: none; overflow: hidden; background: transparent;"></iframe>
           </div>
         </div>
 
@@ -762,9 +762,16 @@
       window.addEventListener("resize", resizeCanvas);
       setupZoomAndPanEvents();
 
-      loadAdsterraTurnBanner();
+      // Render 16x16 board immediately first so mobile users enter the game without delay
       updateCoinUI();
       resetMatch();
+
+      // Load sandboxed ads cleanly after board is visible (prevents mobile popup hijacking)
+      setTimeout(() => {
+        loadAdsterraTurnBanner();
+        loadAdsterraNativeBanner();
+      }, 600);
+
       await initSupabaseWallet();
       fetchOpenPublicRooms();
     };
@@ -1207,6 +1214,35 @@
 </html>`;
 
       frame.srcdoc = adHtml;
+    }
+
+    function loadAdsterraNativeBanner() {
+      const nativeFrame = document.getElementById("adsterraNativeFrame");
+      if (!nativeFrame) return;
+
+      nativeFrame.srcdoc = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 95px;
+      overflow: hidden;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <script async fetchpriority="high" data-cfasync="false" src="https://bicea.org/21/0819231e7124d7c59aa0d5146f8d8b9d"><\/script>
+  <div id="container-0819231e7124d7c59aa0d5146f8d8b9d"></div>
+</body>
+</html>`;
     }
 
     function triggerNonBlockingTurnAd() {
